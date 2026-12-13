@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Benteng Shadow — Turn-Based Tactics</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <header id="topbar">
+    <div id="brand">
+      <div id="brand-mark" aria-hidden="true"><span></span></div>
+      <div>
+        <div id="brand-title">BENTENG SHADOW</div>
+        <div id="brand-sub">Turn-Based Tactics · Kepulauan Shadow</div>
+      </div>
+    </div>
+    <div id="turn-order-wrap">
+      <div id="turn-order-label">URUTAN GILIRAN</div>
+      <div id="turn-order"></div>
+    </div>
+    <div id="phase-box">
+      <div id="phase-label">FASE PEMAIN</div>
+      <div id="turn-label">Giliran 1</div>
+    </div>
+    <div id="top-buttons">
+      <button id="btn-sound" class="icon-btn" title="Suara hidup/mati">Suara: Hidup</button>
+      <button id="btn-help" class="icon-btn" title="Cara main">Cara Main</button>
+    </div>
+  </header>
+
+  <main id="stage">
+    <section id="board-wrap">
+      <canvas id="board" width="864" height="648"></canvas>
+      <div id="objective-banner">
+        <span id="objective-map">Babak 1 · Jembatan Shadow</span>
+        <span id="objective-text">Kalahkan semua perampok bayangan.</span>
+      </div>
+      <div id="phase-toast" class="hidden"></div>
+
+      <div id="title-screen" class="overlay">
+        <div id="title-card">
+          <div id="title-kicker">PASUKAN PENJAGA KEPULAUAN SHADOW</div>
+          <h1>BENTENG<br><span>SHADOW</span></h1>
+          <p id="title-tagline">Pimpin lima penjaga menyeberangi sungai, menahan desa berkabut,
+          dan merebut kembali benteng batu dari gerombolan bayangan — satu giliran, satu keputusan.</p>
+          <button id="btn-start" class="big-btn">MULAI BERTEMPUR</button>
+          <div id="map-select">
+            <button class="map-btn" data-map="0"><b>Babak 1</b><span>Jembatan Shadow</span><small>Kalahkan semua musuh</small></button>
+            <button class="map-btn" data-map="1"><b>Babak 2</b><span>Desa Kabut</span><small>Tahan benteng 6 giliran</small></button>
+            <button class="map-btn" data-map="2"><b>Babak 3</b><span>Benteng Terakhir</span><small>Kalahkan Kapten Segara</small></button>
+          </div>
+          <div id="title-how">
+            <div><b>Gerak</b><span>Klik unit, lalu tile biru. Jalur &amp; biaya terrain terlihat sebelum melangkah.</span></div>
+            <div><b>Serang</b><span>Klik musuh bertanda merah untuk ramalan damage, peluang kena, crit &amp; serangan balik.</span></div>
+            <div><b>Terrain</b><span>Hutan memberi cover, bukit menambah jangkauan, desa memulihkan, sungai hanya lewat jembatan.</span></div>
+          </div>
+        </div>
+      </div>
+
+      <div id="end-screen" class="overlay hidden">
+        <div id="end-card">
+          <div id="end-kicker">BABAK SELESAI</div>
+          <h2 id="end-title">KEMENANGAN!</h2>
+          <div id="end-stars">★★★</div>
+          <p id="end-text"></p>
+          <div id="end-stats"></div>
+          <div id="end-buttons">
+            <button id="btn-next" class="big-btn">BABAK BERIKUTNYA</button>
+            <button id="btn-retry" class="ghost-btn">Ulang Babak Ini</button>
+            <button id="btn-menu" class="ghost-btn">Menu Utama</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="help-screen" class="overlay hidden">
+        <div id="help-card">
+          <h2>Cara Main</h2>
+          <div class="help-grid">
+            <div><b>Tujuan</b><p>Setiap babak punya objektif di banner atas papan. Selesaikan sebelum pasukanmu tumbang.</p></div>
+            <div><b>Giliran</b><p>Semua unitmu bertindak dulu (gerak + satu aksi), lalu musuh bergerak. Bar di atas menunjukkan urutan unit.</p></div>
+            <div><b>Gerak &amp; jalur</b><p>Klik unit lalu tile biru. Hutan &amp; bukit berharga 2 langkah, jalan hanya 1, sungai tak bisa dilewati kecuali jembatan.</p></div>
+            <div><b>Ramalan serang</b><p>Klik musuh dalam jangkauan: panel kanan menunjukkan damage, peluang kena, crit, bonus terrain, dan serangan balik sebelum kamu berkomitmen.</p></div>
+            <div><b>Kemampuan</b><p>Tiap kelas punya kemampuan khusus dengan cooldown — perisai ksatria, tembakan presisi, ledakan area, cahaya penyembuh, serbuan penunggang.</p></div>
+            <div><b>Niat musuh &amp; zona bahaya</b><p>Label di atas musuh menulis incarannya — “serang Raka”, “tembak Sekar”. Tile berarsir merah adalah zona bahaya: semua tile yang bisa diserang musuh giliran berikutnya. Berdiri di luar arsiran berarti aman.</p></div>
+            <div><b>Keyboard</b><p>Panah/WASD gerakkan kursor, Enter pilih/konfirmasi, Tab unit berikutnya, 1–5 pilih unit, U urungkan gerak, E akhiri giliran, Esc batal.</p></div>
+            <div><b>Terrain</b><p>Hutan +2 DEF · Bukit +1 DEF &amp; +1 jangkauan tembak · Desa pulih 6 HP · Benteng +3 DEF · Jalan gerak murah.</p></div>
+          </div>
+          <button id="btn-help-close" class="big-btn">KEMBALI KE PERTEMPURAN</button>
+        </div>
+      </div>
+    </section>
+
+    <aside id="side">
+      <section id="unit-card" class="panel">
+        <div id="unit-head">
+          <canvas id="unit-portrait" width="84" height="84"></canvas>
+          <div id="unit-head-text">
+            <div id="unit-name">Pilih unit</div>
+            <div id="unit-class">Klik pasukan biru di papan</div>
+            <div id="unit-hpbar"><div id="unit-hpfill"></div><span id="unit-hptext"></span></div>
+            <div id="unit-status"></div>
+          </div>
+        </div>
+        <div id="unit-stats"></div>
+        <div id="ability-box">
+          <button id="btn-ability">Kemampuan</button>
+          <div id="ability-desc">Kemampuan khusus tiap kelas, dengan cooldown.</div>
+        </div>
+        <div id="unit-actions">
+          <button id="btn-wait">Tunggu</button>
+          <button id="btn-undo">Urungkan Gerak</button>
+        </div>
+      </section>
+
+      <section id="forecast" class="panel">
+        <div class="panel-title" id="forecast-title">RAMALAN SERANGAN</div>
+        <div id="forecast-body">Pilih unit, lalu arahkan ke musuh dalam jangkauan untuk melihat damage, peluang kena, crit, dan serangan balik sebelum menyerang.</div>
+        <div id="forecast-buttons" class="hidden">
+          <button id="btn-attack">SERANG!</button>
+          <button id="btn-cancel-attack">Batal</button>
+        </div>
+      </section>
+
+      <section id="log-panel" class="panel">
+        <div class="panel-title">CATATAN PERTEMPURAN</div>
+        <div id="battle-log"></div>
+      </section>
+
+      <div id="side-buttons">
+        <button id="btn-end-turn">AKHIRI GILIRAN ▸</button>
+        <button id="btn-restart">Ulang</button>
+      </div>
+    </aside>
+  </main>
+
+  <footer id="legend">
+    <span class="legend-item"><i class="sw forest"></i>Hutan +2 DEF</span>
+    <span class="legend-item"><i class="sw hill"></i>Bukit +1 DEF, +1 jangkauan</span>
+    <span class="legend-item"><i class="sw river"></i>Sungai tak terlewati</span>
+    <span class="legend-item"><i class="sw bridge"></i>Jembatan</span>
+    <span class="legend-item"><i class="sw village"></i>Desa pulih 6 HP</span>
+    <span class="legend-item"><i class="sw fort"></i>Benteng +3 DEF</span>
+    <span class="legend-item"><i class="sw move"></i>Tile gerak</span>
+    <span class="legend-item"><i class="sw attack"></i>Target serang</span>
+    <span class="legend-item"><i class="sw danger"></i>Zona bahaya musuh</span>
+    <span id="controls-hint">Klik · Tab · U urung · E akhiri giliran</span>
+  </footer>
+</div>
+<script type="module" src="src/main.js"></script>
+</body>
+</html>
